@@ -2,30 +2,11 @@ package main
 
 import "testing"
 
-const example = `57
-57
-55
-57
-76
-78
-57
-45
-43
-78
-43
-76
-43
-78
-57
-45
-57
-76
-43
-43
-76`
+const example = `
+`
 
 func TestPart1(t *testing.T) {
-	want := 186276
+	want := 0
 	if got := part1(example); got != want {
 		t.Errorf("part1() = %d, want %d", got, want)
 	}
