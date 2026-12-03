@@ -25,31 +25,42 @@ func TestPart1(t *testing.T) {
 	}
 }
 
-const e3 = `#..#..#
+func TestPart2(t *testing.T) {
+	tests := []struct {
+		name  string
+		input string
+		want  int
+	}{
+		{
+			name: "e1",
+			input: `#..#..#
 .......
 .......
 #..#..#
 .......
 .......
-#..#..#`
-
-const e4 = `#######
+#..#..#`,
+			want: 6,
+		},
+		{
+			name: "e2",
+			input: `#######
 #######
 #######
 #######
 #######
 #######
-#######`
-
-func TestPart2(t *testing.T) {
-	want := 6
-	if got := part2(e3); got != want {
-		t.Errorf("part2() = %d, want %d", got, want)
+#######`,
+			want: 196,
+		},
 	}
 
-	want = 196
-	if got := part2(e4); got != want {
-		t.Errorf("part2() = %d, want %d", got, want)
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := part2(tc.input)
+			if got != tc.want {
+				t.Errorf("part1() = %d, want %d", got, tc.want)
+			}
+		})
 	}
-
 }

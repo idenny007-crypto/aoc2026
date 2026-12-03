@@ -3,8 +3,9 @@ package main
 import (
 	_ "embed"
 	"fmt"
-	"strconv"
 	"strings"
+
+	"aoc2026/util"
 )
 
 //go:embed input.txt
@@ -19,10 +20,7 @@ func part1(in string) int {
 	lines := strings.Split(strings.TrimRight(in, "\n"), "\n")
 	m := make(map[int]int, len(lines))
 	for _, l := range lines {
-		x, err := strconv.Atoi(l)
-		if err != nil {
-			panic(err)
-		}
+		x := util.AsToIs(l)[0]
 		m[x] = m[x] + 1
 	}
 	a, b, c := 0, 0, 0
@@ -46,10 +44,7 @@ func part2(in string) int {
 	lines := strings.Split(strings.TrimRight(in, "\n"), "\n")
 	m := make(map[int]int, len(lines))
 	for _, l := range lines {
-		x, err := strconv.Atoi(l)
-		if err != nil {
-			panic(err)
-		}
+		x := util.AsToIs(l)[0]
 		m[x] = m[x] + 1
 	}
 	a, b, c := 0, 0, 0
