@@ -59,7 +59,7 @@ func TestPart2(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			got := part2(tc.input)
 			if got != tc.want {
-				t.Errorf("part1() = %d, want %d", got, tc.want)
+				t.Errorf("part2() = %d, want %d", got, tc.want)
 			}
 		})
 	}

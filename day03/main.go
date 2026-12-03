@@ -1,6 +1,8 @@
 package main
 
 import (
+	"aoc2026/util"
+
 	_ "embed"
 	"fmt"
 	"strings"
@@ -35,25 +37,18 @@ func part1(in string) int {
 }
 
 func part2(in string) int {
-	lines := strings.Split(strings.TrimRight(in, "\n"), "\n")
+	t := util.AsToCs(strings.Split(strings.TrimRight(in, "\n"), "\n"), '#')
 	c := 0
-	for x := range lines {
-		for y := range lines[x] {
-			if lines[x][y] == '#' {
-				for dx := 0; dx < len(lines)-x; dx++ {
-					for dy := 1; dy < len(lines[x])-y; dy++ {
-						if lines[x+dx][y+dy] == '#' {
-							if y+dy+dx < len(lines[x]) && x+dx-dy < len(lines) &&
-								x+dx-dy >= 0 && x-dy >= 0 {
-								if lines[x+dx-dy][y+dy+dx] == '#' && lines[x-dy][y+dx] == '#' {
-									c++
-								}
-							}
-						}
-					}
+	for a := range t {
+		for b := range t {
+			if a != b {
+				x, y, dx, dy := a.X, a.Y, b.X-a.X, b.Y-a.Y
+				if t[util.P{X: x + dx - dy, Y: y + dy + dx}] &&
+					t[util.P{X: x - dy, Y: y + dx}] {
+					c++
 				}
 			}
 		}
 	}
-	return c
+	return c / 4
 }

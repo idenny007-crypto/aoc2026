@@ -21,3 +21,20 @@ func AsToIs(s string) []int {
 	}
 	return res
 }
+
+type P struct {
+	X int
+	Y int
+}
+
+func AsToCs(f []string, c byte) map[P]bool {
+	m := make(map[P]bool)
+	for y := range f {
+		for x := range f[y] {
+			if f[y][x] == c {
+				m[P{x, y}] = true
+			}
+		}
+	}
+	return m
+}
