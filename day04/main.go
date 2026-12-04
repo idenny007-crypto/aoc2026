@@ -16,15 +16,16 @@ func main() {
 
 func cnt(s string) int {
 	for l := 1; l < len(s); l++ {
-		a := make([]rune, l)
+		seen := make([]rune, l)
 		conflict := false
 		for i, x := range s {
-			if x != '?' && a[i%l] != 0 && a[i%l] != x {
-				conflict = true
-				break
-			}
 			if x != '?' {
-				a[i%l] = x
+				il := i % l
+				if seen[il] != 0 && seen[il] != x {
+					conflict = true
+					break
+				}
+				seen[il] = x
 			}
 		}
 		if !conflict {
