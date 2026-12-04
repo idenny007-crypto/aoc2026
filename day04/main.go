@@ -45,12 +45,26 @@ func part1(in string) int {
 }
 
 func part2(in string) int {
-	lines := strings.Split(strings.TrimRight(in, "\n"), "\n")
-
-	l := strings.Builder{}
-	for _, x := range lines {
-		l.WriteString(x)
+	for l := 1; l < len(in); l++ {
+		seen := make([]rune, l)
+		conflict := false
+		p := 0
+		for _, x := range in {
+			if x == '?' || x >= 'a' && x <= 'z' {
+				if x != '?' {
+					il := p % l
+					if seen[il] != 0 && seen[il] != x {
+						conflict = true
+						break
+					}
+					seen[il] = x
+				}
+				p++
+			}
+		}
+		if !conflict {
+			return l
+		}
 	}
-
-	return cnt(l.String())
+	panic("too long")
 }
