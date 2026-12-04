@@ -1,0 +1,53 @@
+package main
+
+import "testing"
+
+const e1 = `rgbrgbrgbr
+?rv
+o??v???y
+??bg?v??
+??b?????
+???`
+
+func TestPart1(t *testing.T) {
+	want := 16
+	if got := part1(e1); got != want {
+		t.Errorf("part1() = %d, want %d", got, want)
+	}
+}
+
+func TestPart2(t *testing.T) {
+	tests := []struct {
+		name  string
+		input string
+		want  int
+	}{
+		{
+			name: "e1",
+			input: `rro??
+?g
+?g???
+??r?????
+??g?
+??
+yy?v?o
+???v
+b?g??
+?y??v?or
+????r?o
+??
+?????
+?r??v?r`,
+			want: 16,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := part2(tc.input)
+			if got != tc.want {
+				t.Errorf("part2() = %d, want %d", got, tc.want)
+			}
+		})
+	}
+}
