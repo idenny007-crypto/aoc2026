@@ -53,6 +53,26 @@ func TestPart2(t *testing.T) {
 #######`,
 			want: 196,
 		},
+		{
+			name: "asym",
+			input: `#.###
+.##.#
+##.##
+.#.#.
+.##.#`,
+			want: 5,
+		},
+		{
+			name: "turned",
+			input: `..#....
+....#..
+.#....#
+...#...
+#....#.
+..#....
+....#..`,
+			want: 6,
+		},
 	}
 
 	for _, tc := range tests {

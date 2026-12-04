@@ -38,6 +38,7 @@ func part1(in string) int {
 
 func part2(in string) int {
 	t := util.AsToCs(strings.Split(strings.TrimRight(in, "\n"), "\n"), '#')
+	util.PrintCs(t)
 	c := 0
 	for a := range t {
 		for b := range t {
