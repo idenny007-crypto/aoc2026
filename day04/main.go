@@ -45,26 +45,23 @@ func part1(in string) int {
 }
 
 func part2(in string) int {
+outer:
 	for l := 1; l < len(in); l++ {
 		seen := make([]rune, l)
-		conflict := false
 		p := 0
 		for _, x := range in {
 			if x == '?' || x >= 'a' && x <= 'z' {
 				if x != '?' {
 					il := p % l
 					if seen[il] != 0 && seen[il] != x {
-						conflict = true
-						break
+						continue outer
 					}
 					seen[il] = x
 				}
 				p++
 			}
 		}
-		if !conflict {
-			return l
-		}
+		return l
 	}
 	panic("too long")
 }
