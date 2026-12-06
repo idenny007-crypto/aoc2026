@@ -7,6 +7,11 @@ import (
 
 var intRe = regexp.MustCompile(`-?\d+`)
 
+// AtoI picks the foirst number from the string.
+func AtoI(s string) int {
+	return AsToIs(s)[0]
+}
+
 // AsToIs extracts all integers (including negatives) from a string,
 // regardless of what separates them.
 func AsToIs(s string) []int {
@@ -22,11 +27,13 @@ func AsToIs(s string) []int {
 	return res
 }
 
+// A point in 2D space.
 type P struct {
 	X int
 	Y int
 }
 
+// AsToCs takes an array of strings and converts it into a map of coordinates for a given byte value.
 func AsToCs(f []string, c byte) map[P]bool {
 	m := make(map[P]bool)
 	for y := range f {

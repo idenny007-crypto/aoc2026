@@ -156,6 +156,16 @@ func part1(_ string) int {
 	return s
 }
 
+func parse(s string) []func(string) (string, string) {
+	var m []func(string) (string, string)
+	fmt.Println(s)
+	//	re := regexp.MustCompile(`(\[[^]]+\] ?)+`)
+	for _, k := range strings.Split(s, " ") {
+		fmt.Println(k)
+	}
+	return m
+}
+
 func bfs(m []func(string) (string, string), ns map[int]bool) {
 	q := []int{0}
 
@@ -176,8 +186,9 @@ func bfs(m []func(string) (string, string), ns map[int]bool) {
 	}
 }
 
-func part2(_ string) int {
-	m := []func(string) (string, string){oct, m7, n4, c03, n9, m6, c19, d3, b}
+func part2(in string) int {
+	m := parse(in)
+	// m := []func(string) (string, string){oct, m7, n4, c03, n9, m6, c19, d3, b}
 	// test: [9] [*9] [/2] [1->9] [oct] [bksp]
 	//        0   1    2    3      4      5
 	// m := []func(string) (string, string){n9, m9, d2, c19, oct, b}

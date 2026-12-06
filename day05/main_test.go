@@ -33,8 +33,8 @@ func TestPart2(t *testing.T) {
 	}{
 		{
 			name:  "e1",
-			input: ``,
-			want:  16,
+			input: `[9] [*9] [/2] [1->9] [oct] [bksp]`,
+			want:  39567867,
 		},
 	}
 
