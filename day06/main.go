@@ -34,16 +34,16 @@ func makeField(in string) [][]int {
 	g := make(map[int]map[int]bool, len(lines)*len(lines))
 	for _, l := range lines {
 		fs := strings.Split(l, "-")
-		o, t := util.AtoI(fs[0]), util.AsToIs(fs[1])
-		for _, x := range t {
-			if _, ok := g[o]; !ok {
-				g[o] = make(map[int]bool)
-			}
+		origin, targets := util.AtoI(fs[0]), util.AsToIs(fs[1])
+		if _, ok := g[origin]; !ok {
+			g[origin] = make(map[int]bool)
+		}
+		for _, x := range targets {
 			if _, ok := g[x]; !ok {
 				g[x] = make(map[int]bool)
 			}
-			g[o][x] = true
-			g[x][o] = true
+			g[origin][x] = true
+			g[x][origin] = true
 		}
 	}
 	// Split into  node types, find corner.
@@ -51,15 +51,15 @@ func makeField(in string) [][]int {
 	sides := make(map[int]bool)
 	internal := make(map[int]bool)
 	var corner int
-	for n, v := range g {
-		switch len(v) {
+	for node, neiList := range g {
+		switch len(neiList) {
 		case 2:
-			corners[n] = true
-			corner = n
+			corners[node] = true
+			corner = node
 		case 3:
-			sides[n] = true
+			sides[node] = true
 		case 4:
-			internal[n] = true
+			internal[node] = true
 		default:
 			panic("node")
 		}
@@ -71,6 +71,7 @@ func makeField(in string) [][]int {
 	for i := range f {
 		f[i] = make([]int, side)
 	}
+	// Track alsredy determined nodes.
 	seen := make(map[int]bool)
 	f[0][0] = corner
 	seen[corner] = true
@@ -106,7 +107,6 @@ func makeField(in string) [][]int {
 		}
 	}
 	return f
-
 }
 
 func part1(in string) int {
