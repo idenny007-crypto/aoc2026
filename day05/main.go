@@ -161,7 +161,13 @@ func parse(s string) []func(string) (string, string) {
 	fmt.Println(s)
 	//	re := regexp.MustCompile(`(\[[^]]+\] ?)+`)
 	for _, k := range strings.Split(s, " ") {
-		fmt.Println(k)
+		if k == "[bksp]" {
+			m = append(m, b)
+		} else if k == "[oct]" {
+			m = append(m, oct)
+		} else if len(k) == 3 {
+
+		}
 	}
 	return m
 }
