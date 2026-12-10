@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	_ "embed"
+	"testing"
+)
 
 func TestPart1(t *testing.T) {
 	tests := []struct {
@@ -74,6 +77,11 @@ L...#...-.
 ..........`,
 			want: 2663193,
 		},
+		/*		{
+				name:  "full",
+				input: input,
+				want:  0,
+			},*/
 	}
 
 	for _, tc := range tests {

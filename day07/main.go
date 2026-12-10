@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/alex-ant/gomath/gaussian-elimination"
 	"github.com/alex-ant/gomath/rational"
 
 	"gonum.org/v1/gonum/mat"
@@ -374,7 +373,7 @@ func solveAll() {
 	}
 }
 
-func _part2(_ string) string {
+func part2_manual(_ string) string {
 	var p util.P
 	same = make(map[string]map[string]bool)
 	changed = true
@@ -455,106 +454,11 @@ func _part2(_ string) string {
 	return fmt.Sprintf("%d,%d", p.X, p.Y)
 }
 
-func part2_gaussian(in string) string {
-	parse(in)
-	n2i := make(map[string]int)
-	n2i[""] = -1
-	i := 0
-	for k, v := range c {
-		if _, ok := n2i[k]; !ok {
-			n2i[k] = i
-			i++
-		}
-		for _, x := range v {
-			if _, ok := n2i[x.rel1]; !ok {
-				n2i[x.rel1] = i
-				i++
-			}
-			if _, ok := n2i[x.rel2]; !ok {
-				n2i[x.rel2] = i
-				i++
-			}
-		}
-	}
-
-	nr := func(i int) rational.Rational {
-		if i == 0 {
-			return rational.New(0, 0)
-		}
-		return rational.New(int64(i), 1)
-	}
-
-	pv := func(s string, i int) string {
-		return fmt.Sprintf("%s%d", s, i)
-	}
-	var eqs [][]rational.Rational
-	for k, v := range c {
-		for _, x := range v {
-			ex := make([]rational.Rational, 2*len(n2i)+1)
-			ey := make([]rational.Rational, 2*len(n2i)+1)
-			fmt.Println(k, x)
-			switch x.op {
-			case LOC:
-				ex[2*n2i[k]] = nr(1)
-				ex[2*len(n2i)] = nr(x.loc.X)
-				fmt.Println(pv("x", n2i[k]), "=", x.loc.X)
-
-				ey[2*n2i[k]+1] = nr(1)
-				ey[2*len(n2i)] = nr(x.loc.Y)
-				fmt.Println(pv("y", n2i[k]), "=", x.loc.Y)
-			case DIF:
-				ex[2*n2i[k]] = nr(1)
-				ex[2*n2i[x.rel1]] = nr(-1)
-				ex[2*len(n2i)] = nr(x.dif.X)
-				fmt.Println(pv("x", n2i[k]), "-", pv("x", n2i[x.rel1]), "=", x.dif.X)
-
-				ey[2*n2i[k]+1] = nr(1)
-				ey[2*n2i[x.rel1]+1] = nr(-1)
-				ey[2*len(n2i)] = nr(x.dif.Y)
-				fmt.Println(pv("y", n2i[k]), "-", pv("y", n2i[x.rel1]), "=", x.dif.Y)
-			case BET:
-				ex[2*n2i[k]] = nr(2)
-				ex[2*n2i[x.rel1]] = nr(-1)
-				ex[2*n2i[x.rel2]] = nr(-1)
-				fmt.Println("2 *", pv("x", n2i[k]), "-", pv("x", n2i[x.rel1]), "-", pv("x", n2i[x.rel2]), "=0")
-
-				ey[2*n2i[k]+1] = nr(2)
-				ey[2*n2i[x.rel1]+1] = nr(-1)
-				ey[2*n2i[x.rel2]+1] = nr(-1)
-				fmt.Println("2 *", pv("y", n2i[k]), "-", pv("y", n2i[x.rel1]), "-", pv("y", n2i[x.rel2]), "=0")
-			}
-
-			eqs = append(eqs, ex, ey)
-		}
-	}
-
-	fmt.Println("eqs", len(eqs))
-	for _, x := range eqs {
-		fmt.Println(x)
-	}
-
-	res, err := gaussian.SolveGaussian(eqs, true)
-	if err != nil {
-		panic(err)
-	}
-
-	fmt.Println(2 * n2i["X"])
-	for i, v := range res {
-		if i == 2*n2i["X"] || i == 2*n2i["X"]+1 {
-			fmt.Println("**", v)
-		} else {
-			fmt.Println(v)
-		}
-	}
-
-	return ""
-}
-
 func part2(in string) string {
 	parse(in)
 
 	same = make(map[string]map[string]bool)
-	changed = true
+	changed = false
 	n := 0
 	for changed {
 		sort()
@@ -625,19 +529,13 @@ func part2(in string) string {
 				ey[2*n2i[x.rel2]+1] = nr(-1)
 			}
 
-			if k == "X" {
-				fmt.Println(ex)
-				fmt.Println(ey)
-			}
 			eqs = append(eqs, ex, ey)
 			res = append(res, vx, vy)
 		}
 	}
 
-	fmt.Println("eqs", len(eqs))
 	var eqc []float64
-	for i, x := range eqs {
-		fmt.Println(x, "=", res[i])
+	for _, x := range eqs {
 		eqc = append(eqc, x...)
 	}
 
@@ -649,7 +547,6 @@ func part2(in string) string {
 	if err != nil {
 		panic("failed to solve system")
 	}
-	fmt.Printf("x = %.2f, y = %.2f\n", x.AtVec(2*n2i["X"]), x.AtVec(2*n2i["X"]+1))
 
 	return fmt.Sprintf("%.0f,%.0f", x.AtVec(2*n2i["X"]), x.AtVec(2*n2i["X"]+1))
 }

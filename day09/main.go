@@ -1,8 +1,10 @@
 package main
 
 import (
+	"aoc2026/util"
 	_ "embed"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -20,6 +22,8 @@ func print(f [][]byte) {
 	}
 }
 
+var empty int
+
 func parse(in string) [][]byte {
 	lines := strings.Split(strings.TrimRight(in, "\n"), "\n")
 	var f [][]byte
@@ -33,6 +37,14 @@ func parse(in string) [][]byte {
 	}
 	f = append(f, make([]byte, len(lines)+4))
 	f = append(f, make([]byte, len(lines)+4))
+	empty = 0
+	for _, row := range f {
+		for _, cell := range row {
+			if cell == '.' || cell == 'L' || cell == 'J' || cell == '7' || cell == 'F' || cell == '-' || cell == '|' {
+				empty++
+			}
+		}
+	}
 	return f
 }
 
@@ -40,7 +52,6 @@ func parse(in string) [][]byte {
 func eq(a, b byte) bool {
 	return a == b ||
 		a == '?' ||
-		a == '#' && b == '0' ||
 		a == '>' && (b == 'F' || b == '-' || b == 'L') ||
 		a == '<' && (b == '7' || b == '-' || b == 'J') ||
 		a == 'V' && (b == 'F' || b == '|' || b == '7') ||
@@ -56,6 +67,10 @@ var P = []struct {
 	to   []string
 }{
 	{
+		from: []string{".D", "A?"},
+		to:   []string{"J?", "??"},
+	},
+	{
 		from: []string{"?C", "B."},
 		to:   []string{"??", "?F"},
 	},
@@ -64,12 +79,16 @@ var P = []struct {
 		to:   []string{"??", "7?"},
 	},
 	{
-		from: []string{".D", "A?"},
-		to:   []string{"J?", "??"},
-	},
-	{
 		from: []string{"B.", "?A"},
 		to:   []string{"?L", "??"},
+	},
+	{
+		from: []string{"B.D"},
+		to:   []string{"?|?"},
+	},
+	{
+		from: []string{"C", ".", "A"},
+		to:   []string{"?", "-", "?"},
 	},
 	{
 		from: []string{">.<"},
@@ -95,54 +114,86 @@ var P = []struct {
 		from: []string{">.", "?^"},
 		to:   []string{"?7", "??"},
 	},
-
-	{
-		from: []string{"?V?", "B.D"},
-		to:   []string{"???", "?|?"},
-	},
-	{
-		from: []string{"B.D", "?^?"},
-		to:   []string{"?|?", "???"},
-	},
-	{
-		from: []string{"?C", ">.", "?A"},
-		to:   []string{"??", "?-", "??"},
-	},
-	{
-		from: []string{"C?", ".<", "A?"},
-		to:   []string{"??", "-?", "??"},
-	},
-
-	{
-		from: []string{"B.D"},
-		to:   []string{"?|?"},
-	},
-	{
-		from: []string{"C", ".", "A"},
-		to:   []string{"?", "-", "?"},
-	},
 }
 
-func matchReplace(f [][]byte, from []string, to []string, x, y int) bool {
-	match := true
+func match(f [][]byte, from []string, x, y int) bool {
 	for dy := range from {
 		for dx := range from[dy] {
 			if !eq(from[dy][dx], f[y+dy][x+dx]) {
-				match = false
-				break
+				return false
 			}
 		}
 	}
-	if match {
-		for dy := range to {
-			for dx := range to[dy] {
-				if to[dy][dx] != '?' {
+	return true
+}
+
+func legal(x, y int, f [][]byte, c byte) bool {
+	if eq('^', c) {
+		if eq('C', f[y-1][x]) {
+			return false
+		}
+	}
+	if eq('>', c) {
+		if eq('D', f[y][x+1]) {
+			return false
+		}
+	}
+	if eq('<', c) {
+		if eq('B', f[y][x-1]) {
+			return false
+		}
+	}
+	if eq('V', c) {
+		if eq('A', f[y+1][x]) {
+			return false
+		}
+	}
+	if eq('A', c) {
+		if eq('V', f[y-1][x]) {
+			return false
+		}
+	}
+	if eq('B', c) {
+		if eq('<', f[y][x+1]) {
+			return false
+		}
+	}
+	if eq('C', c) {
+		if eq('^', f[y+1][x]) {
+			return false
+		}
+	}
+	if eq('D', c) {
+		if eq('>', f[y][x-1]) {
+			return false
+		}
+	}
+	return true
+}
+
+func replace(f [][]byte, to []string, x, y int) util.P {
+	var np util.P
+	for dy := range to {
+		for dx := range to[dy] {
+			if to[dy][dx] != '?' {
+				if legal(x+dx, y+dy, f, to[dy][dx]) {
 					f[y+dy][x+dx] = to[dy][dx]
+					np = util.P{X: x + dx, Y: y + dy}
 				}
+				return np
 			}
 		}
 	}
-	return match
+	return np
+}
+
+func matchReplace(f [][]byte, from []string, to []string, x, y int) util.P {
+	match := match(f, from, x, y)
+	var np util.P
+	if match {
+		np = replace(f, to, x, y)
+	}
+	return np
 }
 
 var cost = map[byte]int{
@@ -166,27 +217,289 @@ func total(f [][]byte) int {
 	return tc
 }
 
-func part1(in string) int {
-	f := parse(in)
-	print(f)
-	changed := true
-	for changed {
-		changed = false
-		for _, p := range P {
-			for row := 1; row < len(f)-2; row++ {
-				for col := 1; col < len(f)-2; col++ {
-					if matchReplace(f, p.from, p.to, col, row) {
-						changed = true
+var Z = util.P{X: 0, Y: 0}
+
+func ensureP(p util.P, f [][]byte) {
+	s := []util.P{p}
+	for len(s) > 0 {
+		c := s[len(s)-1]
+		s = s[:len(s)-1]
+		for dy := -1; dy < 1; dy++ {
+			for dx := -1; dx < 1; dx++ {
+				for _, p := range P {
+					np := matchReplace(f, p.from, p.to, c.X+dx, c.Y+dy)
+					if np != Z {
+						s = append(s, np)
 					}
 				}
 			}
 		}
-		fmt.Println()
-		print(f)
 	}
+}
+
+func ensure(f [][]byte) {
+	for y, row := range f {
+		for x, cell := range row {
+			if cell == '.' {
+				ensureP(util.P{X: x, Y: y}, f)
+			}
+		}
+	}
+}
+
+func part1(in string) int {
+	f := parse(in)
+	print(f)
+	ensure(f)
+	fmt.Println()
+	print(f)
 	return total(f)
 }
 
+var seen map[int]bool
+
+func clone(f [][]byte) [][]byte {
+	dst := make([][]byte, len(f))
+	for i, row := range f {
+		dst[i] = slices.Clone(row)
+	}
+	return dst
+}
+
+var M = map[byte]map[byte]struct {
+	px int
+	py int
+	d  byte
+}{
+	'>': {
+		'-': {px: 1, py: 0, d: '>'},
+		'J': {px: 0, py: -1, d: '^'},
+		'7': {px: 0, py: 1, d: 'V'},
+	},
+	'<': {
+		'-': {px: -1, py: 0, d: '<'},
+		'F': {px: 0, py: 1, d: 'V'},
+		'L': {px: 0, py: -1, d: '^'},
+	},
+	'V': {
+		'|': {px: 0, py: 1, d: 'V'},
+		'J': {px: -1, py: 0, d: '<'},
+		'L': {px: 1, py: 0, d: '>'},
+	},
+	'^': {
+		'|': {px: 0, py: -1, d: '^'},
+		'7': {px: -1, py: 0, d: '<'},
+		'F': {px: 1, py: 0, d: '>'},
+	},
+}
+
+type PD struct {
+	p util.P
+	d byte
+}
+
+func routeP(sx, sy int, f [][]byte, been map[int]bool) byte {
+	tx, ty := sx, sy
+	var d byte
+	switch f[sy][sx] {
+	case '-':
+	case '7':
+	case 'J':
+		d = byte('>')
+	case '|':
+	case 'L':
+		d = byte('V')
+	case 'F':
+		d = byte('^')
+	}
+	c := 0
+	for {
+		c++
+		if f[ty][tx] == '.' {
+			return 'U'
+		}
+		ins := M[d][f[ty][tx]]
+		if ins.d == 0 {
+			return 'I'
+		}
+		tx, ty, d = tx+ins.px, ty+ins.py, ins.d
+		if been != nil {
+			been[tx*1000+ty] = true
+		}
+		been[1000*tx+ty] = true
+		// found a cycle, return if full
+		if tx == sx && ty == sy {
+			if c == empty {
+				fmt.Println("found")
+				print(f)
+				return 'S'
+			}
+			return 'N'
+		}
+	}
+}
+
+func routed(f [][]byte) byte {
+	been := make(map[int]bool, len(f)*len(f))
+	for y, col := range f {
+		for x, cell := range col {
+			if been[x*1000+y] {
+				continue
+			}
+			if cell == '-' || cell == '|' || cell == 'L' || cell == 'F' || cell == 'J' || cell == '7' {
+				res := routeP(x, y, f, been)
+				if res != 'U' {
+					return res
+				}
+			}
+		}
+	}
+	return 'U'
+}
+
+var dfsc = 0
+
+func dfs(of [][]byte) (int, bool) {
+	dfsc++
+	if dfsc%10000 == 0 {
+		print(of)
+		fmt.Println("DFS", dfsc)
+	}
+	f := clone(of)
+	ensure(f)
+	t := total(f)
+	if seen[t] {
+		return 0, false
+	}
+	seen[t] = true
+	switch routed(f) {
+	case 'S':
+		return t, true
+	case 'I':
+	case 'N':
+		return 0, false
+	}
+	for i, row := range f {
+		for j, cell := range row {
+			if cell == '.' {
+				// left
+				if eq('>', f[i][j-1]) {
+					for _, x := range []byte{'-', '7', 'J'} {
+						if legal(j, i, f, x) {
+							f[i][j] = x
+							t, ok := dfs(f)
+							if ok {
+								return t, ok
+							}
+							f[i][j] = '.'
+						}
+					}
+				}
+				if eq('B', f[i][j-1]) {
+					for _, x := range []byte{'|', 'L', 'F'} {
+						if legal(j, i, f, x) {
+							f[i][j] = x
+							t, ok := dfs(f)
+							if ok {
+								return t, ok
+							}
+							f[i][j] = '.'
+						}
+					}
+				}
+				// right
+				if eq('<', f[i][j+1]) {
+					for _, x := range []byte{'-', 'F', 'L'} {
+						if legal(j, i, f, x) {
+							f[i][j] = x
+							t, ok := dfs(f)
+							if ok {
+								return t, ok
+							}
+							f[i][j] = '.'
+						}
+					}
+				}
+				if eq('D', f[i][j+1]) {
+					for _, x := range []byte{'|', 'J', '7'} {
+						if legal(j, i, f, x) {
+							f[i][j] = x
+							t, ok := dfs(f)
+							if ok {
+								return t, ok
+							}
+							f[i][j] = '.'
+						}
+					}
+				}
+				// down
+				if eq('V', f[i-1][j]) {
+					for _, x := range []byte{'|', 'L', 'J'} {
+						if legal(j, i, f, x) {
+							f[i][j] = x
+							t, ok := dfs(f)
+							if ok {
+								return t, ok
+							}
+							f[i][j] = '.'
+						}
+					}
+				}
+				if eq('C', f[i-1][j]) {
+					for _, x := range []byte{'-', '7', 'F'} {
+						if legal(j, i, f, x) {
+							f[i][j] = x
+							t, ok := dfs(f)
+							if ok {
+								return t, ok
+							}
+							f[i][j] = '.'
+						}
+					}
+				}
+				// up
+				if eq('^', f[i+1][j]) {
+					for _, x := range []byte{'|', '7', 'F'} {
+						if legal(j, i, f, x) {
+							f[i][j] = x
+							t, ok := dfs(f)
+							if ok {
+								return t, ok
+							}
+							f[i][j] = '.'
+						}
+					}
+				}
+				if eq('A', f[i+1][j]) {
+					for _, x := range []byte{'-', 'L', 'J'} {
+						if legal(j, i, f, x) {
+							f[i][j] = x
+							t, ok := dfs(f)
+							if ok {
+								return t, ok
+							}
+							f[i][j] = '.'
+						}
+					}
+				}
+				return -2, false
+			}
+		}
+	}
+	return -1, false
+}
+
 func part2(in string) int {
-	return 0
+	seen = make(map[int]bool)
+	f := parse(in)
+	print(f)
+	fmt.Println(empty)
+	ensure(f)
+	print(f)
+	r, ok := dfs(f)
+	if !ok {
+		panic("didn't solve")
+	}
+	fmt.Println("DFS", dfsc)
+	return r
 }
