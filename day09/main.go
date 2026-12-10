@@ -330,6 +330,16 @@ type PD struct {
 	d byte
 }
 
+/*
+	var routeCache []map[int]struct {
+		tx int
+		ty int
+		d  byte
+		c  int
+	}
+
+var collect bool
+*/
 func routeP(sx, sy int, f [][]byte, been map[int]bool) byte {
 	tx, ty := sx, sy
 	var d byte
@@ -393,20 +403,20 @@ func routed(f [][]byte) byte {
 
 var dfsc = 0
 
-func dfsP(p util.P, of [][]byte) (int, bool) {
+func dfsP(p util.P, of [][]byte, tc int) (int, bool) {
+	dfsc++
+	if Bench && dfsc == 100000 {
+		return -10, false
+	}
 	if dfsc%100000 == 0 {
-		if Bench {
-			return -10, false
-		}
 		print(of)
 		if !Bench {
 			fmt.Println("DFS", dfsc)
 		}
 	}
-	dfsc++
 	f := clone(of)
-	ensureP(p, f)
-	t := total(f)
+	ac := ensureP(p, f)
+	t := ac + tc
 	if seen[t] {
 		return 0, false
 	}
@@ -426,7 +436,7 @@ func dfsP(p util.P, of [][]byte) (int, bool) {
 					for _, x := range []byte{'-', '7', 'J'} {
 						if legal(j, i, f, x) {
 							f[i][j] = x
-							t, ok := dfsP(util.P{X: j, Y: i}, f)
+							t, ok := dfsP(util.P{X: j, Y: i}, f, t)
 							if ok {
 								return t, ok
 							}
@@ -438,7 +448,7 @@ func dfsP(p util.P, of [][]byte) (int, bool) {
 					for _, x := range []byte{'|', 'L', 'F'} {
 						if legal(j, i, f, x) {
 							f[i][j] = x
-							t, ok := dfsP(util.P{X: j, Y: i}, f)
+							t, ok := dfsP(util.P{X: j, Y: i}, f, t)
 							if ok {
 								return t, ok
 							}
@@ -451,7 +461,7 @@ func dfsP(p util.P, of [][]byte) (int, bool) {
 					for _, x := range []byte{'-', 'F', 'L'} {
 						if legal(j, i, f, x) {
 							f[i][j] = x
-							t, ok := dfsP(util.P{X: j, Y: i}, f)
+							t, ok := dfsP(util.P{X: j, Y: i}, f, t)
 							if ok {
 								return t, ok
 							}
@@ -463,7 +473,7 @@ func dfsP(p util.P, of [][]byte) (int, bool) {
 					for _, x := range []byte{'|', 'J', '7'} {
 						if legal(j, i, f, x) {
 							f[i][j] = x
-							t, ok := dfsP(util.P{X: j, Y: i}, f)
+							t, ok := dfsP(util.P{X: j, Y: i}, f, t)
 							if ok {
 								return t, ok
 							}
@@ -476,7 +486,7 @@ func dfsP(p util.P, of [][]byte) (int, bool) {
 					for _, x := range []byte{'|', 'L', 'J'} {
 						if legal(j, i, f, x) {
 							f[i][j] = x
-							t, ok := dfsP(util.P{X: j, Y: i}, f)
+							t, ok := dfsP(util.P{X: j, Y: i}, f, t)
 							if ok {
 								return t, ok
 							}
@@ -488,7 +498,7 @@ func dfsP(p util.P, of [][]byte) (int, bool) {
 					for _, x := range []byte{'-', '7', 'F'} {
 						if legal(j, i, f, x) {
 							f[i][j] = x
-							t, ok := dfsP(util.P{X: j, Y: i}, f)
+							t, ok := dfsP(util.P{X: j, Y: i}, f, t)
 							if ok {
 								return t, ok
 							}
@@ -501,7 +511,7 @@ func dfsP(p util.P, of [][]byte) (int, bool) {
 					for _, x := range []byte{'|', '7', 'F'} {
 						if legal(j, i, f, x) {
 							f[i][j] = x
-							t, ok := dfsP(util.P{X: j, Y: i}, f)
+							t, ok := dfsP(util.P{X: j, Y: i}, f, t)
 							if ok {
 								return t, ok
 							}
@@ -513,7 +523,7 @@ func dfsP(p util.P, of [][]byte) (int, bool) {
 					for _, x := range []byte{'-', 'L', 'J'} {
 						if legal(j, i, f, x) {
 							f[i][j] = x
-							t, ok := dfsP(util.P{X: j, Y: i}, f)
+							t, ok := dfsP(util.P{X: j, Y: i}, f, t)
 							if ok {
 								return t, ok
 							}
@@ -529,10 +539,11 @@ func dfsP(p util.P, of [][]byte) (int, bool) {
 }
 
 func dfs(f [][]byte) (int, bool) {
+	t := total(f)
 	for y, row := range f {
 		for x, cell := range row {
 			if cell == '.' {
-				t, ok := dfsP(util.P{X: x, Y: y}, f)
+				t, ok := dfsP(util.P{X: x, Y: y}, f, t)
 				if ok {
 					return t, ok
 				}

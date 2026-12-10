@@ -47,6 +47,17 @@ L...#...-.
 	}
 }
 
+var larger = `..........
+.|.F..|...
+..|....-..
+...L.F-..J
+L...#...-.
+.....-...|
+..7#L..|..
+|.........
+..||..-.-.
+..........`
+
 func TestPart2(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -64,18 +75,9 @@ L..7..
 			want: 662985,
 		},
 		{
-			name: "e2",
-			input: `..........
-.|.F..|...
-..|....-..
-...L.F-..J
-L...#...-.
-.....-...|
-..7#L..|..
-|.........
-..||..-.-.
-..........`,
-			want: 2663193,
+			name:  "e2",
+			input: larger,
+			want:  2663193,
 		},
 		/*		{
 				name:  "full",
@@ -97,6 +99,6 @@ L...#...-.
 func BenchmarkPart2(b *testing.B) {
 	Bench = true
 	for b.Loop() {
-		part2(input)
+		part2(larger)
 	}
 }
