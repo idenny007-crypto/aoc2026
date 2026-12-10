@@ -93,3 +93,10 @@ L...#...-.
 		})
 	}
 }
+
+func BenchmarkPart2(b *testing.B) {
+	Bench = true
+	for b.Loop() {
+		part2(input)
+	}
+}
