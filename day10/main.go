@@ -130,7 +130,7 @@ func parse2(in string) [][][]byte {
 }
 
 func signature(ps []util.P) uint64 {
-	h := fnv.New64()
+	h := fnv.New64a()
 	for _, p := range ps {
 		h.Write([]byte{byte(p.X), byte(p.Y)})
 	}
