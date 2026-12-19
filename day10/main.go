@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"fmt"
 	"hash/fnv"
+	"maps"
 	"strings"
 
 	"github.com/rogpeppe/generic/heap"
@@ -18,9 +19,19 @@ func main() {
 	fmt.Println("Part 2:", part2(input))
 }
 
-func print(f [][]byte) {
-	for _, row := range f {
-		fmt.Println(string(row))
+func print(f [][]byte, t map[util.P]bool, rs map[util.P]bool) {
+	for y, row := range f {
+		sb := strings.Builder{}
+		for x, cell := range row {
+			if rs[util.NewP(x, y)] {
+				sb.WriteByte('R')
+			} else if t[util.NewP(x, y)] {
+				sb.WriteByte('*')
+			} else {
+				sb.WriteByte(cell)
+			}
+		}
+		fmt.Println(sb.String())
 	}
 }
 
@@ -95,7 +106,7 @@ func bfs(f [][]byte, r util.P, t map[util.P]bool) int {
 func part1(in string) int {
 	f := parse(in)
 	rss, t := find(f)
-	print(f)
+	print(f, nil, nil)
 	fmt.Println(rss, t)
 	m := 1
 	for _, rs := range rss {
@@ -109,8 +120,9 @@ func part1(in string) int {
 }
 
 type QH struct {
-	ps []util.P
-	p  string
+	ps []util.P        // current robot locations
+	p  string          // current path
+	t  map[util.P]bool // visited nodes
 }
 
 func parse2(in string) [][][]byte {
@@ -146,8 +158,14 @@ func getH(a QH, h map[util.P]int) int {
 }
 
 func astar(f [][]byte, s []util.P, h map[util.P]int) string {
-	q := heap.New([]QH{{ps: s}}, func(a, b QH) bool {
-		return len(a.p)+getH(a, h) < len(b.p)+getH(b, h)
+	q := heap.New([]QH{{ps: s, t: make(map[util.P]bool)}}, func(a, b QH) bool {
+		// return len(a.p)+getH(a, h) < len(b.p)+getH(b, h)
+		ha, hb := getH(a, h), getH(b, h)
+		la, lb := len(a.p), len(b.p)
+		if la+ha == lb+hb {
+			return la > lb
+		}
+		return la+ha < lb+hb
 	}, nil)
 
 	seen := map[uint64]bool{}
@@ -157,8 +175,15 @@ func astar(f [][]byte, s []util.P, h map[util.P]int) string {
 		mql = max(mql, q.Len())
 		cnt++
 		c := q.Pop()
+		rm := make(map[util.P]bool, len(c.ps))
+		for _, p := range c.ps {
+			rm[p] = true
+		}
+		ch := getH(c, h)
+		fmt.Println("TH=", len(c.p)+ch, "P=", c.p, "H=", ch)
+		print(f, c.t, rm)
 		// heuristic at zero means all robots are at their targets.
-		if getH(c, h) == 0 {
+		if ch == 0 {
 			fmt.Println("QL", q.Len(), " max(QL)", mql, "cnt", cnt)
 			return c.p
 		}
@@ -171,21 +196,27 @@ func astar(f [][]byte, s []util.P, h map[util.P]int) string {
 		for k, d := range map[byte]util.P{'L': {X: -1, Y: 0}, 'R': {X: 1, Y: 0}, 'U': {X: 0, Y: -1}, 'D': {X: 0, Y: 1}} {
 			dx, dy := d.X, d.Y
 			np := make([]util.P, len(c.ps))
+			ct := []util.P{}
 			for i, p := range c.ps {
 				nx, ny := p.X+dx, p.Y+dy
 				if f[ny][nx] == '#' {
 					np[i] = p
 				} else {
 					np[i] = util.P{X: nx, Y: ny}
+					ct = append(ct, np[i])
 				}
 			}
 			if seen[signature(np)] {
 				continue
 			}
+			t := maps.Clone(c.t)
+			for _, nt := range ct {
+				t[nt] = true
+			}
 			path := strings.Builder{}
 			path.WriteString(c.p)
 			path.WriteByte(k)
-			q.Push(QH{ps: np, p: path.String()})
+			q.Push(QH{ps: np, p: path.String(), t: t})
 		}
 	}
 	panic("didn't find")
@@ -229,7 +260,7 @@ func part2(in string) int {
 	ff := parse2(in)
 	for n, f := range ff {
 		fmt.Println("field", n)
-		print(f)
+		print(f, nil, nil)
 	}
 	m := 1
 	for n, f := range ff {

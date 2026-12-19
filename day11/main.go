@@ -2,9 +2,11 @@ package main
 
 import (
 	"aoc2026/util"
+	"cmp"
 	_ "embed"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 )
 
@@ -148,9 +150,8 @@ func part2literal(in string) int {
 }
 
 type interval struct {
-	start int // not inclusive
+	start int // inclusive
 	end   int // inclusive
-	count int
 }
 
 func sub(a, b int) int {
@@ -163,111 +164,229 @@ func sub(a, b int) int {
 	return a - b
 }
 
-func sin(i interval, a int) interval {
-	return interval{start: sub(i.start, a), end: sub(i.end, a), count: i.count}
+func amx(i interval, a int) interval {
+	return interval{start: sub(i.start, a), end: sub(i.end, a)}
 }
 
-func sni(i interval, a int) interval {
-	return interval{start: sub(a, i.start), end: sub(a, i.end), count: i.count}
+func xma(i interval, a int) interval {
+	return interval{end: sub(a, i.start), start: sub(a, i.end)}
 }
 
 func in(i interval, a int) bool {
-	return i.start < a && a <= i.end
+	return i.start <= a && a <= i.end
 }
 
 func split(i interval, a int, t func(interval) interval) []interval {
 	return []interval{
-		t(interval{start: i.start, end: a, count: i.count}),
-		t(interval{start: a, end: i.end, count: i.count})}
+		t(interval{start: i.start, end: a - 1}),
+		t(interval{start: a, end: i.end})}
 }
 
 func gt(i interval, a int) bool {
-	return a >= i.end
+	return a < i.start
 }
 
 func lt(i interval, a int) bool {
-	return a < i.start
+	return i.end < a
+}
+
+func ge(i interval, a int) bool {
+	return a <= i.start
+}
+
+func le(i interval, a int) bool {
+	return i.end <= a
+}
+
+func join(is []interval) []interval {
+	slices.SortFunc(is, func(a, b interval) int {
+		return cmp.Compare(a.start, b.start)
+	})
+	r := []interval{}
+	c := interval{}
+	first := true
+	for _, i := range is {
+		if first {
+			c = i
+			first = false
+			continue
+		}
+		if i.start == c.end+1 {
+			c.end = i.end
+		} else {
+			r = append(r, c)
+			c = i
+		}
+	}
+	if !first {
+		r = append(r, c)
+	}
+	return r
+}
+
+func transform(ans []interval, i op) []interval {
+	var inp []interval
+	for _, acc := range ans {
+		switch i.cond {
+		case "":
+			switch i.op {
+			case AP:
+				// acc = inp + i.x
+				// inp[acc-i.x] = true
+				inp = append(inp, amx(acc, i.x))
+			case XM:
+				// acc = i.x - inp
+				// inp[i.x-acc] = true
+				inp = append(inp, xma(acc, i.x))
+			}
+		case GT:
+			switch i.op {
+			case AP:
+				// acc = inp + i.x if inp > i.c
+				if le(acc, i.c) {
+					inp = append(inp, acc)
+				}
+				// if inp = acc - i.x > i.c then input could be acc - i.x
+				if gt(amx(acc, i.x), i.c) {
+					inp = append(inp, amx(acc, i.x))
+				}
+			case XM:
+				// acc = i.x - inp if inp > i.c
+				if le(acc, i.c) {
+					inp = append(inp, acc)
+				}
+				if gt(xma(acc, i.x), i.c) {
+					inp = append(inp, xma(acc, i.x))
+				}
+			}
+		case LT:
+			switch i.op {
+			case AP:
+				// acc = inp + i.x if inp < i.c
+				if ge(acc, i.c) {
+					inp = append(inp, acc)
+				}
+				if lt(amx(acc, i.x), i.c) {
+					inp = append(inp, amx(acc, i.x))
+				}
+			case XM:
+				// acc = i.x - inp if inp > i.c
+				if ge(acc, i.c) {
+					inp = append(inp, acc)
+				}
+				fmt.Println("LT/XM", xma(acc, i.x), i.c)
+				if lt(xma(acc, i.x), i.c) {
+					inp = append(inp, xma(acc, i.x))
+				}
+			}
+		}
+	}
+	inp = join(inp)
+	return inp
+}
+
+func printInterval(is []interval) {
+	sb := strings.Builder{}
+	s := 0
+	for _, i := range is {
+		l := i.end - i.start + 1
+		s += l
+		if l == 1 {
+			fmt.Fprintf(&sb, "%d (1) ", i.start)
+		} else {
+			fmt.Fprintf(&sb, "%d-%d (%d) ", i.start, i.end, l)
+		}
+	}
+	fmt.Println("total", s, sb.String())
 }
 
 func part2(input string) int {
 	p := parse(input)
 	ans := []interval{
-		{start: math.MinInt, end: 2026, count: 1},
-		{start: 2027, end: math.MaxInt, count: 0},
+		{start: 2026, end: 2026},
 	}
 	for n := range p {
 		i := p[len(p)-1-n]
-		var inp []interval
-		for _, acc := range ans {
-			switch i.cond {
-			case "":
-				switch i.op {
-				case AP:
-					// acc = inp + i.x
-					// inp[acc-i.x] = true
-					inp = append(inp, sin(acc, i.x))
-				case XM:
-					// acc = i.x - inp
-					// inp[i.x-acc] = true
-					inp = append(inp, sni(acc, i.x))
-				}
-			case GT:
-				switch i.op {
-				case AP:
-					// acc = inp + i.x if inp > i.c
-					if in(acc, i.c) { // need to split maybe
-						if acc.count != 0 {
-							inp = append(inp, split(acc, i.c, func(ii interval) interval { return sin(ii, i.x) })...)
-						}
-					} else if gt(acc, i.c) {
-						acc.count *= 2
-						inp = append(inp, sin(acc, i.x))
-					}
-				case XM:
-					// acc = i.x - inp if inp > i.c
-					if in(acc, i.c) { // need to split maybe
-						if acc.count != 0 {
-							inp = append(inp, split(acc, i.c, func(ii interval) interval { return sni(ii, i.x) })...)
-						}
-					} else if gt(acc, i.c) {
-						acc.count *= 2
-						inp = append(inp, sni(acc, i.x))
-					}
-				}
-			case LT:
-				switch i.op {
-				case AP:
-					// acc = inp + i.x if inp < i.c
-					if in(acc, i.c) { // need to split maybe
-						if acc.count != 0 {
-							inp = append(inp, split(acc, i.c, func(ii interval) interval { return sin(ii, i.x) })...)
-						}
-					} else if lt(acc, i.c) {
-						acc.count *= 2
-						inp = append(inp, sin(acc, i.x))
-					}
-				case XM:
-					// acc = i.x - inp if inp > i.c
-					if in(acc, i.c) { // need to split maybe
-						if acc.count != 0 {
-							inp = append(inp, split(acc, i.c, func(ii interval) interval { return sni(ii, i.x) })...)
-						}
-					} else if lt(acc, i.c) {
-						acc.count *= 2
-						inp = append(inp, sni(acc, i.x))
-					}
-				}
-			}
-		}
-		fmt.Println(len(p)-1-n, i, ans, "->", inp)
-		ans = inp
+		ans = transform(ans, i)
+		fmt.Println(len(p)-1-n, i)
+		printInterval(ans)
 	}
 	fmt.Println("len", len(ans))
 	s := 0
 	for _, v := range ans {
-		s += v.count
+		s += v.end - v.start + 1
 	}
 	return s
+}
+
+func printRange(n []int) {
+	sb := strings.Builder{}
+	c := 0
+	st := 0
+	for _, x := range n {
+		if c == 0 {
+			c = x
+			st = x
+			continue
+		}
+		if x == c+1 {
+			c++
+		} else if st == c {
+			fmt.Fprintf(&sb, "%d (1) ", st)
+			c = x
+			st = x
+		} else {
+			fmt.Fprintf(&sb, "%d-%d (%d) ", st, c, c-st+1)
+			c = x
+			st = x
+		}
+	}
+	if st == c {
+		fmt.Fprintf(&sb, "%d (1) ", st)
+	} else {
+		fmt.Fprintf(&sb, "%d-%d (%d) ", st, c, c-st+1)
+	}
+	fmt.Println("total", len(n), sb.String())
+}
+
+func test(in string) int {
+	start := []int{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438, 441, 442, 447,
+		448, 449, 450, 455, 456, 459, 460, 463, 464, 469, 470, 471, 472, 477,
+		478, 481, 486, 489, 490, 495, 496, 497, 498, 503, 504, 507}
+	printRange(start)
+	p := parse(in)
+	for n, i := range p {
+		res := make(map[int]bool)
+		for _, acc := range start {
+			switch i.cond {
+			case LT:
+				if acc >= i.c {
+					res[acc] = true
+					continue
+				}
+			case GT:
+				if acc <= i.c {
+					res[acc] = true
+					continue
+				}
+			}
+			switch i.op {
+			case AP:
+				acc = acc + i.x
+			case XM:
+				acc = i.x - acc
+			}
+			res[acc] = true
+		}
+		start = make([]int, 0)
+		for k := range res {
+			start = append(start, k)
+		}
+		slices.Sort(start)
+		fmt.Println(n, i)
+		printRange(start)
+	}
+	return part2(in)
 }
 
 // [412], [415, 416], [421, 422, 423, 424], [429, 430], [433], [438], [441, 442], [447,

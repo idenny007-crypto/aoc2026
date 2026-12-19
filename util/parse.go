@@ -33,6 +33,10 @@ type P struct {
 	Y int
 }
 
+func NewP(x, y int) P {
+	return P{X: x, Y: y}
+}
+
 // AsToCs takes an array of strings and converts it into a map of coordinates for a given byte value.
 func AsToCs(f []string, c byte) map[P]bool {
 	m := make(map[P]bool)

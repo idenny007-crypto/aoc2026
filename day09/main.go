@@ -553,6 +553,42 @@ func dfs(f [][]byte) (int, bool) {
 	return -5, false
 }
 
+func fill(x, y int, f [][]byte) int {
+	s := []util.P{util.NewP(x, y)}
+	seen := make(map[util.P]bool)
+	n := 0
+	for len(s) > 0 {
+		c := s[len(s)-1]
+		s = s[:len(s)-1]
+		f[c.Y][c.X] = '*'
+		n++
+		for _, dp := range []util.P{{X: -1, Y: 0}, {X: 1, Y: 0}, {X: 0, Y: -1}, {X: 0, Y: 1}} {
+			np := util.NewP(c.X+dp.X, c.Y+dp.Y)
+			if f[np.Y][np.X] == '.' && !seen[np] {
+				s = append(s, np)
+				seen[np] = true
+			}
+		}
+	}
+	return n
+}
+
+func count(f [][]byte) int {
+	n := 0
+	g := make(map[int]int)
+	for y, row := range f {
+		for x, cell := range row {
+			if cell == '.' {
+				s := fill(x, y, f)
+				g[s] = g[s] + 1
+				n++
+			}
+		}
+	}
+	fmt.Println("G", g)
+	return n
+}
+
 func part2(in string) int {
 	seen = make(map[int]bool)
 	f := parse(in)
@@ -560,10 +596,14 @@ func part2(in string) int {
 	// fmt.Println(empty)
 	ensure(f)
 	// print(f)
-	r, ok := dfs(f)
-	if !ok {
-		fmt.Println("didn't solve")
-	}
-	//fmt.Println("DFS", dfsc)
-	return r
+	fmt.Println("count", count(clone(f)))
+	/*
+		r, ok := dfs(f)
+		if !ok {
+			fmt.Println("didn't solve")
+		}
+		//fmt.Println("DFS", dfsc)
+		return r
+	*/
+	return 0
 }
